@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="TimeTravel" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1420" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Apunta los viajes de cada año, mira tu mapa del mundo, tus estadísticas y comparte tus historias." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet" />
+    <title>TimeTravel</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" crossorigin href="./assets/index-Dejh2ih7.css">
+  </head>
+  <body>
+    <div id="root"><form id="gate" class="wrap" style="max-width: 420px; padding-top: 16vh" hidden>
+      <img src="./favicon.svg" alt="" width="56" height="56" />
+      <h1 class="text-4xl" style="margin: 12px 0 8px">TimeTravel</h1>
+      <p class="text-mute" style="margin-bottom: 20px">Esta web todavía es privada. Escribe la contraseña para entrar.</p>
+      <label class="field">
+        <span>Contraseña</span>
+        <input class="input" id="gate-pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="gate-msg" />
+      </label>
+      <p id="gate-msg" role="alert" style="min-height: 24px; margin: 8px 0; font-weight: 600; color: var(--acc)"></p>
+      <button class="btn pri" style="width: 100%">Entrar</button>
+    </form></div>
+    <noscript>TimeTravel necesita JavaScript.</noscript>
+    <script type="module">
+      // La aplicación va cifrada (AES-GCM) y solo se abre con la contraseña. Ver vite.config.ts.
+      const KEY = 'timetravel.gate'
+      const form = document.getElementById('gate')
+      const pass = document.getElementById('gate-pass')
+      const msg = document.getElementById('gate-msg')
+      const button = form.querySelector('button')
+      const store = {
+        get: () => { try { return localStorage.getItem(KEY) } catch { return null } },
+        set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY) } catch { /* sin almacenamiento */ } },
+      }
+      globalThis.__assets = new URL('./assets/', document.baseURI).href
+      let file
+      const load = () => (file ??= fetch('./assets/app-7b7853c17f.bin').then((r) => {
+        if (!r.ok) throw new Error(r.status)
+        return r.arrayBuffer()
+      }).catch((e) => { file = undefined; throw e }))
+
+      async function derive(text) {
+        const enc = new TextEncoder()
+        const base = await crypto.subtle.importKey('raw', enc.encode(text.normalize('NFC')), 'PBKDF2', false, ['deriveBits'])
+        return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('timetravel-web-v1'), iterations: 600000 }, base, 256))
+      }
+
+      /** false si la clave no es la buena */
+      async function open(raw) {
+        const data = await load()
+        const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+        let zip
+        try {
+          zip = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12))
+        } catch {
+          return false
+        }
+        const code = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+        store.set(btoa(String.fromCharCode(...raw)))
+        const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+        await import(url)
+        URL.revokeObjectURL(url)
+        return true
+      }
+
+      const failed = () => (msg.textContent = 'No se ha podido abrir. Comprueba la conexión y vuelve a intentarlo.')
+      const ask = () => { form.hidden = false; pass.focus() }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        msg.textContent = ''
+        button.disabled = true
+        button.textContent = 'Abriendo…'
+        try {
+          if (!(await open(await derive(pass.value)))) {
+            msg.textContent = 'Esa no es la contraseña.'
+            pass.select()
+          }
+        } catch { failed() }
+        button.disabled = false
+        button.textContent = 'Entrar'
+      })
+
+      // en este navegador ya se escribió: entra sola, también tras una actualización
+      const kept = store.get()
+      if (!kept) ask()
+      else
+        try {
+          if (!(await open(Uint8Array.from(atob(kept), (c) => c.charCodeAt(0))))) { store.set(null); ask() }
+        } catch { ask(); failed() }
+    </script>
+
+  </body>
+</html>

@@ -1,9 +1,9 @@
 // Generado al compilar (vite.config.ts): deja la app guardada para abrirla sin conexión.
 // Solo guarda la propia web; los viajes y las fotos ya viven en el navegador y en la nube.
 const PREFIX = 'timetravel-app-'
-const CACHE = PREFIX + 'f4c47d03f304'
+const CACHE = PREFIX + '38bb21e42b08'
 const FONTS = 'timetravel-fonts'
-const FILES = ["./apple-touch-icon.png","./assets/app-7b7853c17f.bin","./assets/countries-50m-BphFPm15.json","./assets/index-Dejh2ih7.css","./favicon.svg","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./index.html","./manifest.webmanifest"]
+const FILES = ["./apple-touch-icon.png","./assets/app-6853ee28bf.bin","./assets/countries-50m-BphFPm15.json","./assets/index-D-P4fmmI.css","./favicon.svg","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./index.html","./manifest.webmanifest"]
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
